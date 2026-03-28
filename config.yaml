@@ -1,0 +1,82 @@
+# Twitch Drops Miner CLI 配置文件
+# 复制此文件并根据需要修改
+
+# ==================== 基础设置 ====================
+
+# 界面语言 (需要重启生效)
+# 可用语言: English, 简体中文, Español, Français, Deutsch, 日本語, 한국어, Русский, etc.
+language: 简体中文
+
+# HTTP 代理设置
+# 格式: http://username:password@address:port
+# 留空表示不使用代理
+proxy: ""
+
+# ==================== 优先级设置 ====================
+
+# 优先级模式
+# - priority_only: 仅挖掘优先级列表中的游戏
+# - ending_soonest: 优先挖掘最快结束的活动
+# - low_availability: 优先挖掘可用性较低的活动
+priority_mode: priority_only
+
+# 优先级游戏列表 (按优先级排序)
+# 程序会优先选择列表中靠前的游戏
+priority:
+  - "Rainbow Six Siege"
+  # - "Apex Legends"
+  # - "Valorant"
+  # - "CS2"
+
+# 排除的游戏列表
+# 这些游戏将不会被挖掘
+exclude:
+  # - "Fortnite"
+  # - "League of Legends"
+  # - "Just Chatting"
+
+# ==================== 高级设置 ====================
+
+# 启用徽章和表情奖励挖掘
+# 警告: 此功能可能不稳定
+enable_badges_emotes: false
+
+# 检查可用的掉落
+# 启用后会检查尚未关联账户的掉落活动
+available_drops_check: false
+
+# 连接质量 (1-6)
+# 较低的值 = 更快的连接但可能更不稳定
+# 较高的值 = 更慢但更稳定的连接
+# 建议: 1-2 用于稳定网络, 3-4 用于不稳定网络
+connection_quality: 1
+
+# ==================== 日志设置 ====================
+
+# 日志级别: DEBUG, INFO, WARNING, ERROR
+log_level: INFO
+
+# 启用日志文件输出
+# 日志将保存到 log.txt
+log_file: true
+
+# ==================== 使用说明 ====================
+#
+# 启动程序:
+#   python cli_main.py
+#
+# 使用指定配置文件:
+#   python cli_main.py -c myconfig.yaml
+#
+# 启用详细日志:
+#   python cli_main.py -vv
+#
+# 可用命令 (运行中输入):
+#   status     - 显示当前状态
+#   channels   - 显示频道列表
+#   inventory  - 显示掉落活动列表
+#   reload     - 重新加载配置
+#   help       - 显示帮助
+#   quit/exit  - 退出程序
+#
+# ==================================================

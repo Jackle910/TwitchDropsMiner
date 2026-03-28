@@ -18,8 +18,8 @@ if __name__ == "__main__":
     from tkinter import messagebox
     from typing import NoReturn, TYPE_CHECKING
 
-    import truststore
-    truststore.inject_into_ssl()
+    # import truststore
+    # truststore.inject_into_ssl()
 
     from translate import _
     from twitch import Twitch

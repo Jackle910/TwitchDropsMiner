@@ -438,8 +438,8 @@ class Twitch:
         self._client_type: ClientInfo = ClientType.ANDROID_APP
         self._session: aiohttp.ClientSession | None = None
         self._auth_state: _AuthState = _AuthState(self)
-        # GUI
-        self.gui = GUIManager(self)
+        # GUI/CLI 输出管理器 (由外部设置)
+        self.gui: GUIManager | Any = None  # type: ignore
         # Storing and watching channels
         self.channels: OrderedDict[int, Channel] = OrderedDict()
         self.watching_channel: AwaitableValue[Channel] = AwaitableValue()
@@ -626,17 +626,20 @@ class Twitch:
                 if self.settings.dump:
                     self.gui.close()
                     continue
-                self.gui.tray.change_icon("idle")
-                self.gui.status.update(_("gui", "status", "idle"))
+                if hasattr(self.gui, 'tray') and hasattr(self.gui.tray, 'change_icon'):
+                    self.gui.tray.change_icon("idle")
+                self.gui.status_update(_("gui", "status", "idle"))
                 self.stop_watching()
                 # clear the flag and wait until it's set again
                 self._state_change.clear()
             elif self._state is State.INVENTORY_FETCH:
-                self.gui.tray.change_icon("maint")
+                if hasattr(self.gui, 'tray') and hasattr(self.gui.tray, 'change_icon'):
+                    self.gui.tray.change_icon("maint")
                 # ensure the websocket is running
                 await self.websocket.start()
                 await self.fetch_inventory()
-                self.gui.set_games(set(campaign.game for campaign in self.inventory))
+                if hasattr(self.gui, 'set_games'):
+                    self.gui.set_games(set(campaign.game for campaign in self.inventory))
                 # Save state on every inventory fetch
                 self.save()
                 self.change_state(State.GAMES_UPDATE)
@@ -682,7 +685,7 @@ class Twitch:
                 self.restart_watching()
                 self.change_state(State.CHANNELS_CLEANUP)
             elif self._state is State.CHANNELS_CLEANUP:
-                self.gui.status.update(_("gui", "status", "cleanup"))
+                self.gui.status_update(_("gui", "status", "cleanup"))
                 if not self.wanted_games or full_cleanup:
                     # no games selected or we're doing full cleanup: remove everything
                     to_remove_channels: list[Channel] = list(channels.values())
@@ -722,11 +725,12 @@ class Twitch:
                     self.print(_("status", "no_campaign"))
                     self.change_state(State.IDLE)
             elif self._state is State.CHANNELS_FETCH:
-                self.gui.status.update(_("gui", "status", "gathering"))
+                self.gui.status_update(_("gui", "status", "gathering"))
                 # start with all current channels, clear the memory and GUI
                 new_channels: set[Channel] = set(channels.values())
                 channels.clear()
-                self.gui.channels.clear()
+                if hasattr(self.gui, 'channels') and hasattr(self.gui.channels, 'clear'):
+                    self.gui.channels.clear()
                 # gather and add ACL channels from campaigns
                 # NOTE: we consider only campaigns that can be progressed
                 # NOTE: we use another set so that we can set them online separately
@@ -831,11 +835,14 @@ class Twitch:
                 if self.settings.dump:
                     self.gui.close()
                     continue
-                self.gui.status.update(_("gui", "status", "switching"))
+                self.gui.status_update(_("gui", "status", "switching"))
                 # Change into the selected channel, stay in the watching channel,
                 # or select a new channel that meets the required conditions
                 new_watching = None
-                selected_channel = self.gui.channels.get_selection()
+                # CLI 模式下没有手动选择功能，跳过 get_selection
+                selected_channel = None
+                if hasattr(self.gui, 'channels') and hasattr(self.gui.channels, 'get_selection'):
+                    selected_channel = self.gui.channels.get_selection()
                 if selected_channel is not None and self.can_watch(selected_channel):
                     # selected channel is checked first, and set as long as we can watch it
                     new_watching = selected_channel
@@ -856,7 +863,7 @@ class Twitch:
                     self._state_change.clear()
                 elif watching_channel is not None and self.can_watch(watching_channel):
                     # otherwise, continue watching what we had before
-                    self.gui.status.update(
+                    self.gui.status_update(
                         _("status", "watching").format(channel=watching_channel.name)
                     )
                     # break the state change chain by clearing the flag
@@ -867,8 +874,9 @@ class Twitch:
                     self.change_state(State.IDLE)
                 del new_watching, selected_channel, watching_channel
             elif self._state is State.EXIT:
-                self.gui.tray.change_icon("pickaxe")
-                self.gui.status.update(_("gui", "status", "exiting"))
+                if hasattr(self.gui, 'tray') and hasattr(self.gui.tray, 'change_icon'):
+                    self.gui.tray.change_icon("pickaxe")
+                self.gui.status_update(_("gui", "status", "exiting"))
                 # we've been requested to exit the application
                 break
             await self._state_change.wait()
@@ -895,7 +903,7 @@ class Twitch:
                 logger.log(CALL, f"Watch requested failed for channel: {channel.name}")
             # wait ~20 seconds for a progress update
             await asyncio.sleep(20)
-            if self.gui.progress.minute_almost_done():
+            if hasattr(self.gui, 'progress') and self.gui.progress.minute_almost_done():
                 # If the previous update was more than ~60s ago, and the progress tracker
                 # isn't counting down anymore, that means Twitch has temporarily
                 # stopped reporting drop's progress. To ensure the timer keeps at least somewhat
@@ -1017,21 +1025,28 @@ class Twitch:
         )
 
     def watch(self, channel: Channel, *, update_status: bool = True):
-        self.gui.tray.change_icon("active")
-        self.gui.channels.set_watching(channel)
+        if hasattr(self.gui, 'tray') and hasattr(self.gui.tray, 'change_icon'):
+            self.gui.tray.change_icon("active")
+        if hasattr(self.gui, 'channels') and hasattr(self.gui.channels, 'set_watching'):
+            self.gui.channels.set_watching(channel)
+        elif hasattr(self.gui, 'set_watching'):
+            self.gui.set_watching(channel)
         self.watching_channel.set(channel)
         if update_status:
             status_text = _("status", "watching").format(channel=channel.name)
             self.print(status_text)
-            self.gui.status.update(status_text)
+            self.gui.status_update(status_text)
 
     def stop_watching(self):
-        self.gui.clear_drop()
+        if hasattr(self.gui, 'clear_drop'):
+            self.gui.clear_drop()
         self.watching_channel.clear()
-        self.gui.channels.clear_watching()
+        if hasattr(self.gui, 'channels') and hasattr(self.gui.channels, 'clear_watching'):
+            self.gui.channels.clear_watching()
 
     def restart_watching(self):
-        self.gui.progress.stop_timer()
+        if hasattr(self.gui, 'progress') and hasattr(self.gui.progress, 'stop_timer'):
+            self.gui.progress.stop_timer()
         self._watching_restart.set()
 
     @task_wrapper
@@ -1396,7 +1411,7 @@ class Twitch:
         return self._merge_data(campaign_ids, fetched_data)
 
     async def fetch_inventory(self) -> None:
-        status_update = self.gui.status.update
+        status_update = self.gui.status_update
         status_update(_("gui", "status", "fetching_inventory"))
         # fetch in-progress campaigns (inventory)
         response = await self.gql_request(GQL_OPERATIONS["Inventory"])
@@ -1471,7 +1486,8 @@ class Twitch:
         campaigns.sort(key=lambda c: c.eligible, reverse=True)
 
         self._drops.clear()
-        self.gui.inv.clear()
+        if hasattr(self.gui, 'inv') and hasattr(self.gui.inv, 'clear'):
+            self.gui.inv.clear()
         self.inventory.clear()
         self._mnt_triggers.clear()
         switch_triggers: set[datetime] = set()
@@ -1488,10 +1504,13 @@ class Twitch:
         status_update(
             _("gui", "status", "adding_campaigns").format(counter=f"(0/{len(campaigns)})")
         )
-        add_campaign_tasks: list[asyncio.Task[None]] = [
-            asyncio.create_task(self.gui.inv.add_campaign(campaign))
-            for campaign in campaigns
-        ]
+        # CLI 模式下没有 inv 面板，跳过添加活动到 GUI
+        add_campaign_tasks: list[asyncio.Task[None]] = []
+        if hasattr(self.gui, 'inv') and hasattr(self.gui.inv, 'add_campaign'):
+            add_campaign_tasks = [
+                asyncio.create_task(self.gui.inv.add_campaign(campaign))
+                for campaign in campaigns
+            ]
         try:
             for i, coro in enumerate(asyncio.as_completed(add_campaign_tasks), start=1):
                 await coro
