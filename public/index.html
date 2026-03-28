@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twitch Drops Miner - Configuration</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Twitch Drops Miner</h1>
+      <p class="subtitle">Web Configuration Panel</p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="config">Configuration</button>
+      <button class="tab-btn" data-tab="status">Status</button>
+      <button class="tab-btn" data-tab="inventory">Inventory</button>
+      <button class="tab-btn" data-tab="channels">Channels</button>
+    </nav>
+
+    <main>
+      <!-- Configuration Tab -->
+      <section id="config" class="tab-content active">
+        <form id="config-form">
+          <div class="form-section">
+            <h2>Basic Settings</h2>
+
+            <div class="form-group">
+              <label for="language">Language</label>
+              <select id="language" name="language">
+                <option value="English">English</option>
+                <option value="简体中文">简体中文</option>
+                <option value="Español">Español</option>
+                <option value="Français">Français</option>
+                <option value="Deutsch">Deutsch</option>
+                <option value="日本語">日本語</option>
+                <option value="Русский">Русский</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="proxy">HTTP Proxy</label>
+              <input type="text" id="proxy" name="proxy" placeholder="http://username:password@address:port">
+              <small>Leave empty to not use a proxy</small>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h2>Priority Settings</h2>
+
+            <div class="form-group">
+              <label for="priority_mode">Priority Mode</label>
+              <select id="priority_mode" name="priority_mode">
+                <option value="priority_only">Priority Only</option>
+                <option value="ending_soonest">Ending Soonest</option>
+                <option value="low_availability">Low Availability First</option>
+              </select>
+              <small>Controls how campaigns are prioritized</small>
+            </div>
+
+            <div class="form-group">
+              <label for="priority">Priority Games (comma-separated)</label>
+              <input type="text" id="priority" name="priority" placeholder="Rainbow Six Siege, Apex Legends">
+              <small>Games will be mined in order of priority</small>
+            </div>
+
+            <div class="form-group">
+              <label for="exclude">Excluded Games (comma-separated)</label>
+              <input type="text" id="exclude" name="exclude" placeholder="Fortnite, Just Chatting">
+              <small>These games will be ignored</small>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h2>Advanced Settings</h2>
+
+            <div class="form-group checkbox">
+              <input type="checkbox" id="enable_badges_emotes" name="enable_badges_emotes">
+              <label for="enable_badges_emotes">Enable Badges & Emotes Mining</label>
+              <small>Warning: This feature may be unstable</small>
+            </div>
+
+            <div class="form-group checkbox">
+              <input type="checkbox" id="available_drops_check" name="available_drops_check">
+              <label for="available_drops_check">Check Available Drops</label>
+              <small>Check for unlinked drop campaigns</small>
+            </div>
+
+            <div class="form-group">
+              <label for="connection_quality">Connection Quality (1-6)</label>
+              <input type="number" id="connection_quality" name="connection_quality" min="1" max="6" value="1">
+              <small>Lower = faster but less stable, Higher = slower but more stable</small>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Configuration</button>
+            <button type="button" id="reset-btn" class="btn btn-secondary">Reset to Defaults</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Status Tab -->
+      <section id="status" class="tab-content">
+        <div class="status-panel">
+          <div class="status-header">
+            <h2>Mining Status</h2>
+            <div class="status-controls">
+              <button id="start-btn" class="btn btn-success">Start Mining</button>
+              <button id="stop-btn" class="btn btn-danger">Stop Mining</button>
+            </div>
+          </div>
+
+          <div class="status-grid">
+            <div class="status-card">
+              <h3>State</h3>
+              <p id="state-value" class="status-value">Idle</p>
+            </div>
+
+            <div class="status-card">
+              <h3>Watching</h3>
+              <p id="watching-value" class="status-value">None</p>
+            </div>
+
+            <div class="status-card">
+              <h3>Campaigns</h3>
+              <p id="campaigns-value" class="status-value">0</p>
+            </div>
+
+            <div class="status-card">
+              <h3>Channels</h3>
+              <p id="channels-value" class="status-value">0</p>
+            </div>
+
+            <div class="status-card">
+              <h3>Drops</h3>
+              <p id="drops-value" class="status-value">0</p>
+            </div>
+          </div>
+
+          <div class="login-section" id="login-section" style="display: none;">
+            <h3>Login Required</h3>
+            <p>Visit the following URL and enter the code:</p>
+            <div class="login-info">
+              <a id="login-url" href="#" target="_blank">Login URL</a>
+              <p>Code: <strong id="login-code">------</strong></p>
+            </div>
+            <div class="code-input">
+              <input type="text" id="login-code-input" placeholder="Enter your code here">
+              <button id="submit-code-btn" class="btn btn-primary">Submit</button>
+            </div>
+          </div>
+
+          <div class="log-section">
+            <h3>Activity Log</h3>
+            <div id="log-container" class="log-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inventory Tab -->
+      <section id="inventory" class="tab-content">
+        <div class="inventory-panel">
+          <h2>Active Campaigns</h2>
+          <div id="inventory-list" class="inventory-list"></div>
+        </div>
+      </section>
+
+      <!-- Channels Tab -->
+      <section id="channels" class="tab-content">
+        <div class="channels-panel">
+          <h2>Tracked Channels</h2>
+          <div id="channels-list" class="channels-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Twitch Drops Miner v1.0.0 | Web Edition</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
